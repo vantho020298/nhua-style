@@ -23,14 +23,6 @@ const haircut = serviceByKey('cat-toc');
       {groups.map((g) => <a class="btn btn-ghost btn-sm" href={`#${g}`}>{t(lang, `group_${g}`)}</a>)}
     </nav>
     <a class="btn btn-primary" style="align-self: flex-start;" href={bookingUrl(ctx, { service: haircut.key })}>{t(lang, 'justHaircut')} {displayName(haircut.t[lang].name)} · {servicePrice(haircut, lang)}</a>
-    <aside class="guide">
-      <strong>{t(lang, 'guideTitle')}</strong>
-      <ul>
-        <li>{t(lang, 'guide1')}</li>
-        <li>{t(lang, 'guide2')}</li>
-        <li>{t(lang, 'guide3')}</li>
-      </ul>
-    </aside>
   </PageHead>
 
   {groups.map((g, i) => (
@@ -54,8 +46,3 @@ const haircut = serviceByKey('cat-toc');
     <a class="btn btn-primary" href={bookingUrl(ctx)}>{t(lang, 'bookNow')}</a>
   </section>
 </Layout>
-
-<style>
-  .guide { display: grid; gap: 8px; max-width: 720px; padding: 18px 22px; border: 1px solid var(--line); border-radius: min(var(--radius), 14px); background: var(--surface); }
-  .guide ul { padding-left: 1.2em; display: grid; gap: 4px; color: var(--muted); }
-</style>

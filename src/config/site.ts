@@ -33,6 +33,7 @@ export const hours = {
 // Embedded maps search the street address: the Maps listing names do not always resolve to a pin.
 const embed = (address: string) => `https://maps.google.com/maps?q=${encodeURIComponent(address)}&hl=vi&z=16&output=embed`;
 
+// Google Maps rating of each shop, read by hand on 26/11/2026: update it from time to time.
 export const branches = [
   {
     key: 'nhua-style-chau-thi-vinh-te',
@@ -44,6 +45,7 @@ export const branches = [
     mapEmbed: embed('79 Châu Thị Vĩnh Tế, Ngũ Hành Sơn, Đà Nẵng'),
     whatsapp: '84' + PHONE.slice(1),
     zalo: PHONE,
+    rating: 4.9,
   },
   {
     key: 'nhua-style-nguyen-xuan-khoat',
@@ -55,6 +57,7 @@ export const branches = [
     mapEmbed: embed('169 Nguyễn Xuân Khoát, Sơn Trà, Đà Nẵng'),
     whatsapp: '84' + PHONE.slice(1),
     zalo: PHONE,
+    rating: 4.9,
   },
   {
     key: 'nhua-style-tran-bach-dang',
@@ -66,6 +69,7 @@ export const branches = [
     mapEmbed: embed('34 Trần Bạch Đằng, Sơn Trà, Đà Nẵng'),
     whatsapp: '84' + PHONE.slice(1),
     zalo: PHONE,
+    rating: 4.9,
   },
   {
     key: 'nhua-style-duong-dinh-nghe',
@@ -77,5 +81,6 @@ export const branches = [
     mapEmbed: embed('279 Dương Đình Nghệ, Sơn Trà, Đà Nẵng'),
     whatsapp: '84' + PHONE.slice(1),
     zalo: PHONE,
+    rating: 4.9,
   },
 ];

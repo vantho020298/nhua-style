@@ -1,9 +1,9 @@
-import servicesJson from '../data/services.json';
-import teamJson from '../data/team.json';
+import { menu } from '../data/menu';
 import productsJson from '../data/products.json';
 import postsJson from '../data/posts.json';
 import pagesJson from '../data/pages.json';
 import videosJson from '../data/videos.json';
+import reviewsJson from '../data/reviews.json';
 import { LANG_META, type Lang } from '../i18n/langs';
 import { ui } from '../i18n/ui';
 import { branches } from '../config/site';
@@ -22,15 +22,6 @@ export interface Service {
   image: string | null;
   t: Localized<{ name: string; summary: string; includes: string[]; body: string }>;
 }
-export interface Member {
-  key: string;
-  name: string;
-  role: 'barber' | 'skinner';
-  years: number | null;
-  order: number;
-  image: string | null;
-  t: Localized<{ summary: string; body: string }>;
-}
 export interface Product {
   key: string;
   brand: string | null;
@@ -46,120 +37,47 @@ export interface Post {
   t: Localized<{ title: string; excerpt: string; body: string }>;
 }
 
-// Corrections on top of the WordPress import, kept here so a re-import doesn't undo them.
-// Prices the owner has changed: the old amount is also rewritten in the imported text.
-const PRICE_OVERRIDES: Record<string, number> = { 'cat-toc': 85000 };
-
-// Package names that read as foreign or machine-translated (owner and reviewer feedback).
-const NAME_OVERRIDES: Record<string, Partial<Record<Lang, string>>> = {
-  'combo-basic': { vi: 'Combo Cơ Bản' },
-  'combo-1': { ru: 'Комбо 1' },
-  'combo-2': { ru: 'Комбо 2' },
-  'combo-3': { ru: 'Комбо 3' },
-  'combo-4': { ru: 'Комбо 4' },
-  'combo-5': { ru: 'Комбо 5' },
-  'combo-6': { ru: 'Комбо 6' },
-  'combo-vietnamese-experience': { vi: 'Trải Nghiệm Việt', ru: 'Вьетнамский релакс' },
-  'combo-premium-vietnamese-experience': { vi: 'Trải Nghiệm Việt Cao Cấp', ru: 'Вьетнамский релакс премиум' },
-  'combo-the-full-vietnamese-experience': { vi: 'Trải Nghiệm Việt Trọn Vẹn', ru: 'Полный вьетнамский релакс' },
-  'nhua-pro-vip-experience': { vi: 'Nhựa Pro VIP' },
-  'massage-body': { vi: 'Massage toàn thân', ru: 'Массаж тела' },
-  // Single services named the same way as inside the combos, so guests can match them up.
-  'cat-mong-tay': { ja: '手の爪のカット' },
-  'cat-mong-chan': { ja: '足の爪のカット' },
-  'cha-got-chan': { ja: 'かかとの角質ケア', ru: 'Пилинг пяток' },
-  'cao-mat-lam-rau': { vi: 'Cạo mặt thư giãn & tỉa râu' },
-  'massage-chan': { ru: 'Массаж стоп' },
-  'goi-dau-duong-sinh': { ja: 'ベトナム式ヘッドスパ', ru: 'Вьетнамское расслабляющее мытьё головы' },
-  'ep-side': { ru: 'Прижатие боков (Side\u00a0Down)' },
-  'danh-mi-mat': { vi: 'Vệ sinh mi mắt' },
+// Services come from the printed menu (src/data/menu.ts); the page text is built from its lines.
+const SUMMARY: Record<Lang, (name: string) => string> = {
+  vi: (n) => `${n} tại Nhựa Style Barber Shop, Đà Nẵng.`,
+  en: (n) => `${n} at Nhựa Style Barber Shop, Đà Nẵng.`,
+  ja: (n) => `Nhựa Style Barber Shop（ダナン）の${n}。`,
+  ko: (n) => `다낭 Nhựa Style Barber Shop의 ${n}.`,
+  zh: (n) => `岘港 Nhựa Style Barber Shop 的${n}。`,
+  ru: (n) => `${n} в Nhựa Style Barber Shop, Дананг.`,
 };
+const GROUP_ORDER: ServiceGroup[] = ['signature', 'single'];
+export const services: Service[] = menu
+  .map((m, i) => ({
+    key: m.key,
+    group: m.group,
+    order: i,
+    price: m.price,
+    priceTo: m.priceTo ?? null,
+    duration: null,
+    durationTo: null,
+    image: m.image,
+    t: Object.fromEntries((Object.keys(m.name) as Lang[]).map((lang) => {
+      const summary = SUMMARY[lang](m.name[lang]);
+      return [lang, { name: m.name[lang], summary, includes: m.includes?.map((x) => x[lang]) ?? [], body: `<p>${summary}</p>` }];
+    })) as Service['t'],
+  }))
+  .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.order - b.order);
 
-// Typos and wording fixes in the imported text, per language.
-const TEXT_FIXES: Partial<Record<Lang, [RegExp, string][]>> = {
-  vi: [
-    [/Đánh mí mắt/g, 'Vệ sinh mi mắt'], [/ĐÁNH MÍ MẮT/g, 'VỆ SINH MI MẮT'], [/ĐÁNH MI MẮT/g, 'VỆ SINH MI MẮT'],
-    [/trải nghiệm grooming/g, 'trải nghiệm chăm sóc'], [/dịch vụ grooming/g, 'dịch vụ chăm sóc'], [/grooming/g, 'chăm sóc'],
-    [/form tóc/g, 'dáng tóc'],
-  ],
-  en: [[/Da Nang/g, 'Đà Nẵng'], [/\bSkinner\b/g, 'Care therapist'], [/\bskinner\b/g, 'care therapist']],
-  ja: [[/首・肩のマッサージ/g, '首・肩マッサージ'], [/ヘアカット＆すすぎ/g, 'ヘアカット＆シャンプー'], [/ベトナム式リラクゼーションシャンプー/g, 'ベトナム式ヘッドスパ']],
-  ko: [[/남성 릴랙싱 전신 릴랙스 마사지/g, '전신 릴랙스 마사지']],
-  zh: [
-    [/潔/g, '洁'], [/服务服务/g, '服务'], [/尊贵\s*VIP\s*体验/gi, '尊贵 VIP 体验'], [/两侧头发服帖烫/g, '两侧压贴烫'], [/服帖烫/g, '压贴烫'],
-    [/剪发及冲发/g, '理发及洗发'], [/修面及胡须修剪/g, '热毛巾剃须（含胡须修剪）'], [/理发及洗发/g, '理发及普通洗发'],
-  ],
-  ru: [
-    [/Почему ([^<"]+?) в Nhựa Pro/g, 'Чем хороша услуга «$1» в Nhựa Pro'],
-    [/([Бб])ритье/g, '$1ритьё'], [/([Чч])ерн/g, '$1ёрн'], [/учетом/g, 'учётом'],
-    [/с опытом 3 лет/g, 'с трёхлетним опытом'], [/с опытом 6 лет/g, 'с шестилетним опытом'],
-    [/ВЬЕТНАМСКИЙ СПА-УХОД ЗА КОЖЕЙ ГОЛОВЫ/g, 'ВЬЕТНАМСКОЕ РАССЛАБЛЯЮЩЕЕ МЫТЬЁ ГОЛОВЫ'], [/подойдет/g, 'подойдёт'], [/СТРИЖКА И ОПОЛАСКИВАНИЕ ВОЛОС/g, 'СТРИЖКА И МЫТЬЁ ГОЛОВЫ'], [/мытьем/g, 'мытьём'], [/ \+ /g, '\u00a0+ '],
-  ],
-};
-
-// Real shop photos instead of the stock illustrations WordPress uses for these services.
-const IMAGE_OVERRIDES: Record<string, string> = {
-  'cat-toc': 'barber-work.jpg',
-  'ep-side': 'cut-side.jpg',
-  'nhuom-toc-co-ban': 'cut-color.jpg',
-  'tay-toc-nhuom-mau': 'cut-blonde.jpg',
-  'lay-ray-tai': 'ear.jpg',
-};
-
-const fixText = <T>(value: T, lang: Lang): T => {
-  let json = JSON.stringify(value);
-  for (const [re, to] of TEXT_FIXES[lang] ?? []) json = json.replace(re, to);
-  return JSON.parse(json);
-};
-
-// The body says "200.000đ" while price boxes say "200.000₫": use one symbol everywhere.
-const DONG = /(\d)\s?đ(?!\p{L})/gu;
-const TILDE_RANGE = /(\d)\s?~\s?(\d)/g;
-
-function corrected(s: Service): Service {
-  const price = PRICE_OVERRIDES[s.key] ?? s.price;
-  const oldPrice = price !== s.price && s.price != null
-    ? new RegExp(`${String(s.price).replace(/(\d)(?=(\d{3})+$)/g, '$1[.,\\s]?')}\\s?[đ₫]`, 'gu')
-    : null;
-  const t = Object.fromEntries(Object.entries(s.t).map(([key, v]) => {
-    const lang = key as Lang;
-    let json = JSON.stringify(v);
-    if (oldPrice) json = json.replace(oldPrice, formatPrice(price, lang));
-    const name = NAME_OVERRIDES[s.key]?.[lang];
-    if (name) json = json.split(v.name).join(name).split(displayName(v.name)).join(name);
-    return [lang, fixText(JSON.parse(json.replace(DONG, '$1₫').replace(TILDE_RANGE, '$1 – $2')), lang)];
-  })) as Service['t'];
-  return { ...s, price, image: IMAGE_OVERRIDES[s.key] ?? s.image, t };
-}
-
-export const services = (servicesJson as Service[]).map(corrected).sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
-// The body repeats the summary (already the page lead) at the top and again in a closing
-// "About <name>" section; drop those copies and any heading left without content.
-const plain = (html: string) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-export const team = (teamJson as Member[]).map((m) => ({
-  ...m,
-  t: Object.fromEntries(Object.entries(m.t).map(([key, v]) => {
-    const { summary, body } = fixText(v, key as Lang);
-    const opening = plain(summary).slice(0, 40);
-    const trimmed = body
-      .replace(/<p>(?:(?!<\/p>).)*<\/p>/gs, (p) => (plain(p).startsWith(opening) ? '' : p))
-      .replace(/<h2>[^<]*<\/h2>(?=\s*(?:<h2>|$))/g, '');
-    return [key, { summary, body: trimmed }];
-  })) as Member['t'],
-}));
 export const products = (productsJson as Product[]).sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
 export const posts = postsJson as Post[];
 export const pages = pagesJson as Record<'about' | 'privacy' | 'booking', Partial<Localized<{ title: string; body: string }>>>;
 export const videos = videosJson as { youtube: string; title: string; thumb: string | null }[];
+export const reviews = reviewsJson as { name: string; text: string; source: string }[];
 
 export { branches };
 export type Branch = (typeof branches)[number];
 
-export const SERVICE_GROUPS: ServiceGroup[] = ['signature', 'relax', 'single', 'chemical'];
+// Groups that have services on the current menu (the menu has no relax or chemical section).
+export const SERVICE_GROUPS = (['signature', 'relax', 'single', 'chemical'] as ServiceGroup[]).filter((g) => services.some((s) => s.group === g));
 
-// Haircut is what most guests come for, so it leads the single services everywhere.
-export const servicesIn = (group: ServiceGroup) =>
-  services.filter((s) => s.group === group).sort((a, b) => Number(b.key === 'cat-toc') - Number(a.key === 'cat-toc'));
+// In the order printed on the menu; haircut comes first among the single services.
+export const servicesIn = (group: ServiceGroup) => services.filter((s) => s.group === group);
 export const serviceByKey = (key: string) => services.find((s) => s.key === key)!;
 
 
@@ -250,8 +168,8 @@ export function durationLabel(s: Service, lang: Lang): string {
 }
 
 /**
- * Short description for cards: the included items for packages (at most `maxItems`, then "+N"),
- * the first sentence of the intro otherwise.
+ * Short description for cards: the included items for packages (at most `maxItems`, then "+N").
+ * Single services show only name and price, as on the printed menu.
  */
 export function cardText(s: Service, lang: Lang, maxItems = Infinity): string {
   const tr = s.t[lang];
@@ -260,7 +178,7 @@ export function cardText(s: Service, lang: Lang, maxItems = Infinity): string {
     const shown = items.slice(0, maxItems).join(' · ');
     return items.length > maxItems ? `${shown} · +${items.length - maxItems}` : shown;
   }
-  return firstSentence(serviceText(s, lang).intro);
+  return '';
 }
 
 /**

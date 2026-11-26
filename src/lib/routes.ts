@@ -29,7 +29,7 @@ export function url(ctx: Ctx, path = ''): string {
   return `${BASE}/${joined}${joined ? '/' : ''}${hash ? `#${hash}` : ''}`;
 }
 
-/** Booking page with the form pre-filled (service, barber, branch). */
+/** Booking page with the form pre-filled (service, branch). */
 export function bookingUrl(ctx: Ctx, preset: Record<string, string> = {}): string {
   const query = new URLSearchParams(preset).toString();
   return url(ctx, 'booking') + (query ? `?${query}` : '');

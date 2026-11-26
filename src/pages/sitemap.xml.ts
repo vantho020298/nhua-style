@@ -1,12 +1,11 @@
 import type { APIRoute } from 'astro';
 import { LANGS, LANG_META, DEFAULT_LANG } from '../i18n/langs';
 import { url, type Ctx } from '../lib/routes';
-import { services, team, products, posts } from '../lib/data';
+import { services, products, posts } from '../lib/data';
 
 const PAGES = [
-  '', 'services', 'team', 'products', 'blog', 'gallery', 'locations', 'about', 'booking', 'privacy',
+  '', 'services', 'products', 'blog', 'gallery', 'locations', 'about', 'booking', 'privacy',
   ...services.map((s) => `services/${s.key}`),
-  ...team.map((m) => `team/${m.key}`),
   ...products.map((p) => `products/${p.key}`),
   ...posts.map((p) => `blog/${p.key}`),
 ];

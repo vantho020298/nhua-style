@@ -15,9 +15,9 @@ export function getStaticPaths() {
 const { ctx } = Astro.props as { ctx: Ctx };
 // Which service each shop photo shows, for its caption and link.
 const PHOTO_SERVICE: Record<string, string> = {
-  'cut-fade.jpg': 'cat-toc', 'cut-quiff.jpg': 'cat-toc', 'cut-side.jpg': 'ep-side', 'barber-work.jpg': 'cat-toc', 'barber-door.jpg': 'cat-toc',
-  'cut-blonde.jpg': 'tay-toc-nhuom-mau', 'cut-color.jpg': 'nhuom-toc-co-ban', 'ear.jpg': 'lay-ray-tai',
-  'spa-face.jpg': 'goi-dau-duong-sinh', 'spa-foot.jpg': 'massage-chan',
+  'cut-fade.jpg': 'cat-toc', 'cut-quiff.jpg': 'cat-toc', 'cut-side.jpg': 'cat-toc', 'barber-work.jpg': 'cat-toc', 'barber-door.jpg': 'cat-toc',
+  'cut-blonde.jpg': 'tay-toc', 'cut-color.jpg': 'nhuom-toc-co-ban', 'ear.jpg': 'lay-ray-tai',
+  'spa-face.jpg': 'nan-mun', 'spa-foot.jpg': 'massage-chan',
 };
 const { lang } = ctx;
 ---

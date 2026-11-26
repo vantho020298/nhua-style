@@ -23,8 +23,7 @@ const path = `services/${s.key}`;
 const isPackage = s.group === 'signature' || s.group === 'relax';
 // A haircut pairs with a wash, a shave or the basic combo rather than nail care.
 const RELATED: Record<string, string[]> = {
-  'cat-toc': ['goi-dau-duong-sinh', 'cao-mat-lam-rau', 'combo-basic'],
-  'nhua-pro-vip-experience': ['combo-the-full-vietnamese-experience', 'combo-premium-vietnamese-experience', 'combo-vietnamese-experience'],
+  'cat-toc': ['goi-dau-duong', 'cao-mat-lam-rau', 'combo-basic'],
 };
 const related = RELATED[s.key]?.map(serviceByKey) ?? servicesIn(s.group).filter((x) => x.key !== s.key).slice(0, 3);
 const viName = displayName(s.t.vi.name);

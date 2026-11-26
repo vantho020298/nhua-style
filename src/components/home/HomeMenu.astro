@@ -2,9 +2,11 @@
 // Nhựa Style's homepage, laid out like its printed menu: haircut price box, dotted-leader price
 // lists, then the combos (navy and oxblood panels for the top two, as on the paper menu).
 import Img from '../Img.astro';
+import Videos from '../Videos.astro';
 import { t } from '../../i18n/ui';
 import { url, bookingUrl, type Ctx } from '../../lib/routes';
-import { servicesIn, serviceByKey, branches, displayName, durationLabel, servicePrice, sentence, formatPhone, telHref } from '../../lib/data';
+import { hours } from '../../config/site';
+import { servicesIn, serviceByKey, reviews, branches, displayName, durationLabel, servicePrice, sentence, formatPhone, telHref } from '../../lib/data';
 
 interface Props { ctx: Ctx; }
 const { ctx } = Astro.props;
@@ -17,19 +19,32 @@ const combos = servicesIn('signature');
 const panelled = combos.slice(-2).map((s) => s.key);
 const panel = (key: string) => (key === panelled[0] ? 'red' : key === panelled[1] ? 'navy' : '');
 const lists = [
-  { g: 'single' as const, items: servicesIn('single') },
+  // Page 2 of the paper menu; the haircut has its own price box above.
+  { g: 'single' as const, items: servicesIn('single').filter((s) => s.key !== haircut.key) },
   { g: 'relax' as const, items: servicesIn('relax'), note: t(lang, 'groupLead_relax') },
   { g: 'chemical' as const, items: servicesIn('chemical') },
 ].filter((l) => l.items.length);
+// Proof for visitors from abroad: tourists' visits on the shop's YouTube channel and Google reviews.
+const TOURIST_VIDEOS = ['u1V0H3kSlng', 'iuw50Wz7lQk', 'fcanZmG8oMU', 'VDAYVq4Vntc'];
+const quotes = ['Paul Lim', 'K S', 'Aleksi Töyrylä'].map((n) => reviews.find((r) => r.name === n)).filter((r) => !!r);
+const LOCALE = { vi: 'vi-VN', en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', ru: 'ru-RU' } as const;
+const stars = (r: number) => new Intl.NumberFormat(LOCALE[lang], { minimumFractionDigits: 1 }).format(r);
+const best = Math.max(...branches.map((b) => b.rating));
+const status = { open: t(lang, 'openNow', { time: '{time}' }), closed: t(lang, 'closedNow', { time: '{time}' }) };
 ---
 <section class="container hero">
   <div class="stack hero-text">
     <p class="eyebrow">{t(lang, 'homeEyebrow')}</p>
     <h1 class="display">{t(lang, 'menu_title')}</h1>
+    <p class="trust">
+      <span class="open-status" id="open-status" data-hours={JSON.stringify(hours)} data-open={status.open} data-closed={status.closed} hidden></span>
+      <a class="u" href="#on-google">{t(lang, 'ratedOnGoogle', { r: stars(best) })}</a>
+      <a class="u" href="#visit">{t(lang, 'shopsInCity', { n: branches.length })}</a>
+    </p>
     <p class="lead">{t(lang, 'menu_lead')} <a class="u nowrap" href={telHref(branches[0].phone)}>☎ {formatPhone(branches[0].phone)}</a></p>
     <a class="price-chip display" href={bookingUrl(ctx, { service: haircut.key })}>{displayName(haircut.t[lang].name)} · {servicePrice(haircut, lang)}</a>
     <div class="row" style="gap: 12px;">
-      <a class="btn btn-primary" href={bookingUrl(ctx)}>{t(lang, 'bookNow')}</a>
+      <a class="btn btn-primary" href={bookingUrl(ctx, { service: haircut.key })}>{t(lang, 'bookNow')}</a>
       <a class="btn btn-ghost" href="#menu">{t(lang, 'menu_head')}</a>
     </div>
   </div>
@@ -43,6 +58,27 @@ const lists = [
   </div>
 </section>
 
+<section class="container section stack proof" style="gap: 20px;" aria-labelledby="travellers">
+  <h2 id="travellers" class="display sub">{t(lang, 'travellers')}</h2>
+  <Videos ctx={ctx} ids={TOURIST_VIDEOS} class="swipe" />
+  <ul class="quotes">
+    {quotes.map((r) => (
+      <li>
+        <blockquote lang="en">“{r.text}”</blockquote>
+        <p class="who">{r.name} · {t(lang, 'googleReview')}</p>
+      </li>
+    ))}
+  </ul>
+  <div class="on-google" id="on-google">
+    <p>{t(lang, 'googleReviewsAll')}</p>
+    <div class="chips">
+      {branches.map((b) => (
+        <a class="chip" href={b.mapUrl} target="_blank" rel="noopener"><span class="g">★ {stars(b.rating)}</span> <span lang="vi">{b.name.split(' · ')[1] ?? b.name}</span></a>
+      ))}
+    </div>
+  </div>
+</section>
+
 <section id="menu" class="container section stack" style="gap: 40px; padding-top: clamp(24px, 4vw, 56px);">
   <div class="menu-head">
     <span class="pole" aria-hidden="true"></span>
@@ -50,6 +86,25 @@ const lists = [
     <span class="pole" aria-hidden="true"></span>
   </div>
   <p class="muted" style="text-align: center; margin-top: -24px;">{t(lang, 'pricesNote')}</p>
+
+  <div class="stack" style="gap: 6px; align-items: center;">
+    <h3 class="display sub">{t(lang, 'group_signature')}</h3>
+  </div>
+  <ol class="combos">
+    {combos.map((s) => (
+      <li class:list={['combo', panel(s.key)]}>
+        <div class="combo-name">
+          <h3 class="display"><a href={url(ctx, `services/${s.key}`)}>{displayName(s.t[lang].name)}</a></h3>
+          <p class="combo-price display">{servicePrice(s, lang)}</p>
+          {durationLabel(s, lang) && <p class="combo-time">{durationLabel(s, lang)}</p>}
+          <a class="btn btn-sm combo-book" href={bookingUrl(ctx, { service: s.key })} aria-label={`${t(lang, 'bookThis')}: ${displayName(s.t[lang].name)}`}>{t(lang, 'bookThis')} →</a>
+        </div>
+        <ul class:list={['combo-items', { few: s.t[lang].includes.length <= 3 }]}>
+          {s.t[lang].includes.map((item) => <li>{sentence(item)}</li>)}
+        </ul>
+      </li>
+    ))}
+  </ol>
 
   <div class="sheet">
     {lists.map(({ g, items, note }) => (
@@ -71,25 +126,6 @@ const lists = [
     ))}
   </div>
 
-  <div class="stack" style="gap: 6px; align-items: center;">
-    <h3 class="display sub">{t(lang, 'group_signature')}</h3>
-  </div>
-  <ol class="combos">
-    {combos.map((s) => (
-      <li class:list={['combo', panel(s.key)]}>
-        <div class="combo-name">
-          <h3 class="display"><a href={url(ctx, `services/${s.key}`)}>{displayName(s.t[lang].name)}</a></h3>
-          <p class="combo-price display">{servicePrice(s, lang)}</p>
-          {durationLabel(s, lang) && <p class="combo-time">{durationLabel(s, lang)}</p>}
-          <a class="btn btn-sm combo-book" href={bookingUrl(ctx, { service: s.key })} aria-label={`${t(lang, 'bookThis')}: ${displayName(s.t[lang].name)}`}>{t(lang, 'bookThis')} →</a>
-        </div>
-        <ul class:list={['combo-items', { few: s.t[lang].includes.length <= 3 }]}>
-          {s.t[lang].includes.map((item) => <li>{sentence(item)}</li>)}
-        </ul>
-      </li>
-    ))}
-  </ol>
-
   <div class="row" style="gap: 12px; justify-content: center;">
     <a class="btn btn-primary" href={bookingUrl(ctx)}>{t(lang, 'bookNow')}</a>
   </div>
@@ -101,7 +137,7 @@ const lists = [
   ))}
 </section>
 
-<section class="visit">
+<section class="visit" id="visit">
   <div class="container section visit-grid">
     {branches.map((b) => (
       <div class="stack" style="gap: 10px;">
@@ -113,7 +149,45 @@ const lists = [
   </div>
 </section>
 
+<script>
+  // "Open now · until 20:00", in Vietnam time whatever the visitor's phone is set to.
+  const el = document.getElementById('open-status');
+  if (el) {
+    const h = JSON.parse(el.dataset.hours!) as { monday: { open: string; close: string }; other: { open: string; close: string } };
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
+    const day = (d: number) => (d === 1 ? h.monday : h.other);
+    const min = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+    const today = day(now.getDay());
+    const m = now.getHours() * 60 + now.getMinutes();
+    const open = m >= min(today.open) && m < min(today.close);
+    const next = m < min(today.open) ? today.open : day((now.getDay() + 1) % 7).open;
+    el.textContent = (open ? el.dataset.open! : el.dataset.closed!).replace('{time}', open ? today.close : next);
+    el.classList.toggle('closed', !open);
+    el.hidden = false;
+  }
+</script>
+
 <style>
+  .trust { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-weight: 600; font-size: 16px; }
+  .open-status { display: inline-flex; align-items: center; gap: 8px; color: #1E7B3C; }
+  .open-status::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 20%, transparent); }
+  .open-status.closed { color: var(--muted); }
+
+  .proof { padding-top: 0; }
+  .on-google { display: grid; gap: 10px; }
+  .on-google p { font-weight: 600; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 8px; }
+  @media (min-width: 641px) { .chips { display: flex; flex-wrap: wrap; } }
+  .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 14px; line-height: 1.3; background: var(--surface); font-size: 15px; font-weight: 600; color: var(--navy); }
+  .chip:hover { background: var(--surface-2); }
+  .chip .g { color: #E8A317; white-space: nowrap; }
+  .quotes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+  .quotes li { padding: 16px 20px; border: 1px solid var(--line); border-radius: min(var(--radius), 14px); background: var(--surface); }
+  .quotes blockquote { margin: 0; font-size: 17px; line-height: 1.45; }
+  .quotes .who { margin-top: 6px; font-size: 14px; color: var(--muted); }
+  .proof :global(.swipe) { grid-template-columns: repeat(4, 1fr); }
+  .proof :global(.video-title) { font-size: 14px; margin-top: 6px; line-height: 1.35; }
+
   .hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 72px; }
   .hero-text { flex: 1 1 520px; gap: 24px; }
   .hero h1 { font-size: clamp(38px, 5.4vw, 72px); line-height: 1.08; hyphens: manual; }
@@ -157,6 +231,7 @@ const lists = [
   .combo.red :is(h3, .combo-price, .combo-time), .combo.navy :is(h3, .combo-price, .combo-time) { color: var(--bg); }
   .combo.red .combo-price, .combo.navy .combo-price { color: #F6C9A8; }
   .combos { margin-top: -16px; }
+  .sheet { margin-top: 8px; }
   .sub { font-size: clamp(28px, 3vw, 36px); color: var(--red); text-align: center; }
 
   .sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 40px 56px; padding: 40px clamp(20px, 4vw, 48px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -178,15 +253,15 @@ const lists = [
   }
   @media (max-width: 340px) { .leaders a { grid-template-columns: minmax(0, 1fr); } .leaders .amt { justify-self: end; } }
   :global(html[lang="ko"]) .leaders .nm span { overflow-wrap: normal; }
-  @media (max-width: 640px) { .haircut { display: none; } }
   .visit a { display: inline-block; padding-block: 10px; }
   .visit :focus-visible { outline-color: var(--bg); }
   @media (min-width: 721px) { .combo:has(.few) { grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); } }
   .list-note { font-size: 15px; color: var(--muted); margin-top: -4px; }
-  /* Single services fill the left column; relax combos and perm/colour stack on the right. */
+  /* The single-service list runs down two columns, in the printed order. */
   @media (min-width: 760px) {
-    .sheet { grid-template-columns: 1fr 1fr; }
-    .list-single { grid-row: span 2; }
+    .sheet { grid-template-columns: 1fr; }
+    .list-single .leaders { columns: 2; column-gap: 56px; }
+    .leaders li { break-inside: avoid; }
   }
   /* Oswald stacks Vietnamese marks (Ể, Ẩ) well above the capitals: leave room so lines do not touch. */
   :global(html[lang="vi"]) .hero h1 { line-height: 1.3; }
@@ -206,5 +281,23 @@ const lists = [
     .strip { grid-template-columns: 1fr 1fr; }
     .strip :global(img) { height: 220px; }
     .pole { height: 48px; width: 14px; }
+  }
+  /* Phones: photo and price first, then a short pitch; videos swipe sideways. */
+  @media (max-width: 640px) {
+    .hero { padding-top: 0; padding-bottom: 32px; gap: 20px; }
+    .hero-art { order: -1; height: min(92vw, 420px); margin-inline: calc(-1 * var(--gutter)); flex: 0 0 calc(100% + 2 * var(--gutter)); }
+    .hero-art :global(.photo) { width: 100%; height: 100%; border-radius: 0; }
+    .hero-art :global(.badge) { width: 84px; top: 14px; left: 14px; box-shadow: 0 0 0 4px var(--bg); }
+    .hero .haircut { display: grid; left: 14px; bottom: 14px; padding: 10px 18px 8px; box-shadow: none; }
+    .hero .haircut strong { font-size: 40px; }
+    .hero .price-chip { display: none; }
+    .hero h1 { font-size: 34px; }
+    .hero .lead { display: none; }
+    .hero-text { gap: 16px; }
+    .proof :global(.swipe) { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 6px; }
+    .proof :global(.swipe > figure) { scroll-snap-align: start; }
+    .quotes { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .quotes li { scroll-snap-align: start; }
+    #menu { padding-top: 8px !important; }
   }
 </style>

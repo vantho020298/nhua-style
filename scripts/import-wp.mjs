@@ -274,8 +274,6 @@ async function fromHomepage() {
 async function main() {
   await mkdir(DATA_DIR, { recursive: true });
   const data = {
-    services: await services(),
-    team: await team(),
     products: await products(),
     posts: await posts(),
     pages: await pages(),
